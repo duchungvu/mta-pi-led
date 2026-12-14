@@ -1,0 +1,85 @@
+MTA Pi LED Board Layout
+=======================
+
+Panel
+-----
+
+Hardware canvas: 64 columns x 32 rows
+Pixel coordinates: x = 0..63, y = 0..31
+
+
+Current MTA View
+----------------
+
+Approximate layout:
+
+  x=0                                                    x=63
+  y=0  +----------------------------------------------------+
+       |                                                    |
+       |  57 St / station window    UPTOWN                  |
+       |                           1st   2nd   3rd          |
+       |                                                    |
+       |  +------------------+     DOWNTOWN                 |
+       |  |                  |                              |
+       |  |    ROUTE ICON    |     1st   2nd   3rd          |
+       |  |      18 x 18     |                              |
+       |  |                  |                              |
+       |  +------------------+                              |
+       |                                                    |
+  y=31 +----------------------------------------------------+
+
+
+Coordinate Map
+--------------
+
+  (1,6)      Station name text baseline
+             Width: 5 visible chars, scrolls for longer station names
+
+  (1,8)      Route icon top-left
+             Size: 18 x 18
+
+  (22,6)     UPTOWN label baseline
+  (22,12)    Uptown arrival 1 baseline
+  (36,12)    Uptown arrival 2 baseline
+  (50,12)    Uptown arrival 3 baseline
+
+  (22,19)    DOWNTOWN label baseline
+  (22,25)    Downtown arrival 1 baseline
+  (36,25)    Downtown arrival 2 baseline
+  (50,25)    Downtown arrival 3 baseline
+
+
+Text / Slot Sizing
+------------------
+
+  Font: fonts/4x6.bdf
+  Character size used by layout constants: 4 x 6
+  Arrival slot size: 12 x 6
+  Arrival text max length: 3 chars
+
+
+Color Meaning
+-------------
+
+  White      Station name and direction labels
+  Green      Uptown arrival times
+  Yellow     Downtown arrival times
+
+
+Current Config Example
+----------------------
+
+  Station: B10, 57 St
+  Lines: F, M
+  Rotation: 5 seconds
+  Refresh: 30 seconds
+
+
+Optional Citi Bike Layout
+-------------------------
+
+The display module has Citi Bike drawing helpers, but they are not currently
+part of the active main MTA render loop.
+
+  (1,26)     Bike icon top-left
+  (21,26)    E-bike plug icon top-left

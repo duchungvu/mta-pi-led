@@ -21,6 +21,13 @@ The board and web app must use the same source of truth (`config/board.json`) an
 5. Show arrivals for configured stations:
    - Debug/info panel tied to configured stations
 
+## Current Controller UI Scope
+
+The user-facing controller is intentionally limited to station membership,
+station order, rotation timing, and refresh timing. Changes autosave through the
+versioned config API. Schedule, status, and arrivals endpoints remain available
+for debugging and future surfaces but are not rendered in the focused UI.
+
 ## API Baseline (Implemented)
 
 - `GET /api/stations`
@@ -55,16 +62,17 @@ The board and web app must use the same source of truth (`config/board.json`) an
 
 1. API baseline (done)
    - Keep this stable for frontend iteration.
-2. Controller UI (next)
-   - Station picker, ordered list, interval fields
-   - Save button wired to `PUT /api/board/config`
-   - Schedule preview panel from `/api/board/schedule`
+2. Controller UI (done)
+   - Mobile-first station picker and ordered list with shared MTA route logos
+   - Touch/pointer drag ordering and keyboard arrow reordering
+   - Autosaving rotation and refresh interval controls wired to
+     `PUT /api/board/config`
 3. Runtime status integration
    - `led_board.py` writes heartbeat JSON periodically
    - Web status panel reads `/api/board/status`
-4. Arrivals debug panel (done)
-   - Show station arrivals for configured stations
-   - Add manual refresh + auto refresh
+4. Arrivals debug API (done)
+   - Keep station arrivals available at `/api/board/arrivals`
+   - Do not add arrival actions to the focused controller surface
 5. Mobile-ready extension
    - Reuse the same control API for mobile app later
 

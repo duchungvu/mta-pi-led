@@ -5,9 +5,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import os
+from pathlib import Path
 from typing import Any
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_from_directory
 from flask_cors import CORS
 
 from mta_pi_led.services.board_control import (
@@ -22,11 +23,44 @@ from mta_pi_led.services.mta_arrivals import get_train_status_batch
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": "*"}})
+ROUTE_ICON_DIR = Path(__file__).resolve().parents[1] / "icons"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @app.get("/")
 def index() -> Any:
     return render_template("web_control.html")
+
+
+@app.get("/manifest.webmanifest")
+def web_app_manifest() -> Any:
+    """Serve the install manifest from the app origin root."""
+    return send_from_directory(
+        STATIC_DIR,
+        "manifest.json",
+        mimetype="application/manifest+json",
+        max_age=0,
+    )
+
+
+@app.get("/service-worker.js")
+def service_worker() -> Any:
+    """Serve the worker at root so it can control the full controller app."""
+    response = send_from_directory(
+        STATIC_DIR,
+        "sw.js",
+        mimetype="application/javascript",
+        max_age=0,
+    )
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+
+
+@app.get("/route-icons/<path:filename>")
+def route_icon(filename: str) -> Any:
+    """Serve the route logo assets shared with the physical LED board."""
+    return send_from_directory(ROUTE_ICON_DIR, filename, max_age=60 * 60 * 24 * 30)
 
 
 @app.get("/api/ping")
@@ -187,9 +221,15 @@ if __name__ == "__main__":
         port = 8080
     debug_enabled = os.getenv("WEB_DEBUG", "0") == "1"
     reloader_enabled = os.getenv("WEB_RELOADER", "0") == "1"
+    ssl_cert = os.getenv("WEB_SSL_CERT", "").strip()
+    ssl_key = os.getenv("WEB_SSL_KEY", "").strip()
+    if bool(ssl_cert) != bool(ssl_key):
+        raise RuntimeError("WEB_SSL_CERT and WEB_SSL_KEY must be configured together.")
+    ssl_context = (ssl_cert, ssl_key) if ssl_cert and ssl_key else None
     app.run(
         host="0.0.0.0",
         port=port,
         debug=debug_enabled,
         use_reloader=reloader_enabled,
+        ssl_context=ssl_context,
     )

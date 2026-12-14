@@ -4,24 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>MTA Board Controller</title>
-    <link rel="manifest" href="/static/manifest.json" />
-    <meta name="theme-color" content="#0a7b83" />
+    <meta name="description" content="Control the stations and timing shown on your MTA LED board." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#f4f5f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171918" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="MTA Board" />
-    <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
-    <link
-      rel="stylesheet"
-      href="{{ url_for('static', filename='web_control.css') }}"
-    />
+    <link rel="icon" href="/static/icons/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='web_control.css') }}" />
   </head>
   <body>
-    <!-- Connection setup screen (first-run or settings) -->
     <div id="connection-setup" class="setup-screen" hidden>
-      <div class="setup-card">
-        <h1>MTA Board Control</h1>
-        <p>Enter the address of your MTA Pi LED board.</p>
-        <label class="field">
+      <section class="setup-card" aria-labelledby="setup-title">
+        <div class="brand-lockup setup-brand">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span><span class="eyebrow">MTA LED</span><strong>Board controller</strong></span>
+        </div>
+        <h1 id="setup-title">Connect to your board</h1>
+        <p>Enter the address of the Raspberry Pi running the controller.</p>
+        <label class="field" for="server-url">
           <span>Server URL</span>
           <input
             id="server-url"
@@ -31,102 +34,108 @@
           />
         </label>
         <div class="setup-actions">
-          <button id="test-connection" type="button">Test Connection</button>
+          <button id="test-connection" type="button">Connect</button>
           <button id="skip-setup" type="button" class="secondary" hidden>Cancel</button>
         </div>
-        <div id="setup-status" class="setup-status"></div>
-      </div>
+        <div id="setup-status" class="setup-status" role="status" aria-live="polite"></div>
+      </section>
     </div>
 
-    <main class="layout" id="main-app" hidden>
-      <header class="header">
-        <h1>MTA Board Controller</h1>
-        <p>Configure what the LED board shows and preview the exact rotation.</p>
-        <button id="change-server" type="button" class="secondary server-btn">
-          Server Settings
-        </button>
-      </header>
+    <main class="page-shell" id="main-app" hidden>
+      <section class="controller-card" aria-labelledby="controller-title">
+        <header class="controller-header">
+          <div class="brand-lockup">
+            <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span><span class="eyebrow">MTA LED</span><strong id="controller-title">Board stations</strong></span>
+          </div>
+          <span id="connection-status" class="connection-status">
+            <span class="online-dot" aria-hidden="true"></span>
+            Connected
+          </span>
+        </header>
 
-      <!-- Connection error banner -->
-      <div id="connection-banner" class="flash error" hidden>
-        Cannot reach board. <button id="retry-connection" type="button" class="secondary">Retry</button>
-      </div>
-
-      <div id="flash" class="flash" role="status" aria-live="polite"></div>
-
-      <section class="panel">
-        <div class="arrivals-header">
-          <h2>Live Arrivals</h2>
-          <div class="arrivals-controls">
-            <span id="arrivals-updated" class="meta"></span>
-            <button id="refresh-arrivals" type="button" class="secondary">Refresh</button>
+        <div id="connection-banner" class="connection-banner" hidden>
+          <div>
+            <strong>Cannot reach the board</strong>
+            <span>Check the Raspberry Pi or server address.</span>
+          </div>
+          <div class="banner-actions">
+            <button id="retry-connection" type="button">Retry</button>
+            <button id="change-server" type="button" class="secondary">Server address</button>
           </div>
         </div>
-        <div id="live-arrivals"></div>
-      </section>
 
-      <section class="panel">
-        <h2>Board Settings</h2>
-        <div class="field-grid">
-          <label class="field">
-            <span>Rotation (seconds)</span>
-            <input id="rotation-seconds" type="number" min="1" step="1" />
-          </label>
-          <label class="field">
-            <span>Refresh (seconds)</span>
-            <input id="refresh-seconds" type="number" min="1" step="1" />
-          </label>
-        </div>
-        <div class="actions">
-          <button id="save-config" type="button">Save Config</button>
-          <span id="config-version" class="meta">Version: --</span>
-        </div>
-      </section>
+        <div id="flash" class="flash" role="status" aria-live="polite"></div>
 
-      <section class="panel">
-        <h2>Stations</h2>
-        <div class="station-grid">
-          <div>
-            <label class="field">
-              <span>Search Stations</span>
-              <input
-                id="station-search"
-                type="text"
-                placeholder="Type station name or code"
-                autocomplete="off"
-              />
+        <section class="controller-section timing-section" aria-labelledby="timing-title">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">BOARD TIMING</span>
+              <h2 id="timing-title">Display settings</h2>
+            </div>
+            <span id="save-status" class="save-status" role="status" aria-live="polite">Saved</span>
+          </div>
+          <div class="timing-grid">
+            <label class="field" for="rotation-seconds">
+              <span>Change station every</span>
+              <select id="rotation-seconds">
+                <option value="3">3 seconds</option>
+                <option value="5">5 seconds</option>
+                <option value="10">10 seconds</option>
+                <option value="15">15 seconds</option>
+              </select>
             </label>
-            <ul id="search-results" class="list"></ul>
+            <label class="field" for="refresh-seconds">
+              <span>Refresh arrivals every</span>
+              <select id="refresh-seconds">
+                <option value="15">15 seconds</option>
+                <option value="30">30 seconds</option>
+                <option value="45">45 seconds</option>
+                <option value="60">60 seconds</option>
+              </select>
+            </label>
           </div>
+        </section>
 
-          <div>
-            <h3>Selected (rotation order)</h3>
-            <ol id="selected-stations" class="list selected"></ol>
+        <section class="controller-section stations-section" aria-labelledby="stations-title">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">ROTATION ORDER</span>
+              <h2 id="stations-title">
+                <span id="station-count">0</span>
+                <span id="station-count-label">stations on board</span>
+              </h2>
+            </div>
+            <span class="drag-note" aria-hidden="true">
+              <span class="mini-grip">⠿</span>
+              Drag to reorder
+            </span>
           </div>
-        </div>
-      </section>
+          <ol id="selected-stations" class="station-list" aria-label="Stations in board rotation order"></ol>
+        </section>
 
-      <section class="panel">
-        <h2>Schedule Preview</h2>
-        <p class="meta">Preview updates after config is saved.</p>
-        <ol id="schedule-preview" class="list selected"></ol>
-      </section>
-
-      <section class="panel">
-        <h2>Board Status</h2>
-        <div id="board-status-summary" class="meta">Loading status...</div>
-        <pre id="board-status-json" class="status-json"></pre>
+        <section class="controller-section add-section" aria-labelledby="add-title">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">ADD TO BOARD</span>
+              <h2 id="add-title">Find a station</h2>
+            </div>
+          </div>
+          <label class="search-field" for="station-search">
+            <span class="sr-only">Search by station name, station code, or train line</span>
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="station-search"
+              type="search"
+              placeholder="Search station name or code"
+              autocomplete="off"
+            />
+          </label>
+          <ul id="search-results" class="search-results" aria-label="Station search results"></ul>
+        </section>
       </section>
     </main>
 
-    <script
-      src="{{ url_for('static', filename='web_control.js') }}"
-      defer
-    ></script>
-    <script>
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register("/static/sw.js");
-      }
-    </script>
+    <script src="{{ url_for('static', filename='web_control.js') }}" defer></script>
   </body>
 </html>

@@ -8,6 +8,8 @@
 
 ## DONE
 
+- Fixed blank startup with no arrivals: draw station/route and `---` placeholders before fetching feeds, keep an empty view visible when all routes are unavailable, and retry on feed refresh without polling unavailable views every UI tick. See `features/board-no-data-startup.md`.
+- Added an offline panel diagnostic (`scripts/board/test_pattern.py`) that cycles solid colors and a checkerboard using the board's shared hardware settings, then clears the panel.
 - MTA LED board shows real-time train arrivals on the panel.
 - Board supports config-driven station selection via `config/board.json`.
 - Existing operational workflow is in place (`scripts/board/start.sh`, `scripts/board/stop.sh`, `scripts/sync/pi-sync.sh`).
@@ -51,6 +53,7 @@
   - Connection setup screen with configurable server URL.
   - Service worker with cache-first for app shell, network-first for API calls.
   - Web app manifest and icons for home screen install.
+  - Root-scoped worker, offline navigation fallback, maskable/Apple icons, and optional TLS runtime support.
 - Live Arrivals panel in web controller:
   - `GET /api/board/arrivals` endpoint returns real-time arrivals for all configured stations.
   - Arrival cards with colored MTA line badges grouped by station.
@@ -59,6 +62,12 @@
   - Board and web arrivals scan GTFS realtime feeds for routes currently stopping at configured station stop IDs.
   - Static station lines remain the baseline schedule, with discovered live routes appended after them.
   - Discovered routes expire after a short stale window to avoid flicker from one missed feed update.
+- Mobile-first web controller redesign:
+  - Focused the UI on station add/remove, station rotation order, and timing settings.
+  - Added autosave with optimistic-version conflict handling and queued-change safety.
+  - Added touch/pointer drag ordering plus keyboard arrow reordering.
+  - Reused the physical board's route logo assets and cached them for the PWA.
+  - Added responsive light/dark layouts and controller regression tests.
 
 ## IN PROGRESS
 

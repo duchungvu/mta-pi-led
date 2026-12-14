@@ -2,30 +2,20 @@
 
 from __future__ import annotations
 
-import sys
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from mta_pi_led.board.settings import Config, RGB_MATRIX_BINDINGS_PATH
+from mta_pi_led.board.hardware import (
+    create_matrix_options,
+    load_rgbmatrix_bindings as _load_rgbmatrix_bindings,
+)
+from mta_pi_led.board.settings import Config
 from mta_pi_led.services.mta_arrivals import get_train_status
 from station_data import get_station_name, is_valid_station
 
 SRC_DIR = Path(__file__).resolve().parents[2]
-_RGBMATRIX_BINDINGS: tuple[Any, Any, Any] | None = None
 _IMAGE_MODULE: Any | None = None
-
-
-def _load_rgbmatrix_bindings() -> tuple[Any, Any, Any]:
-    """Load Pi-only RGB matrix bindings on demand."""
-    global _RGBMATRIX_BINDINGS
-    if _RGBMATRIX_BINDINGS is None:
-        if RGB_MATRIX_BINDINGS_PATH not in sys.path:
-            sys.path.append(RGB_MATRIX_BINDINGS_PATH)
-        from rgbmatrix import RGBMatrix, RGBMatrixOptions, graphics
-
-        _RGBMATRIX_BINDINGS = (RGBMatrix, RGBMatrixOptions, graphics)
-    return _RGBMATRIX_BINDINGS
 
 
 def _load_image_module() -> Any:
@@ -86,12 +76,7 @@ class MTALEDDisplay:
 
     def _setup_matrix(self) -> Any:
         """Configure and initialize LED matrix."""
-        options = self._RGBMatrixOptions()
-        options.rows = Config.Hardware.ROWS
-        options.cols = Config.Hardware.COLS
-        options.hardware_mapping = Config.Hardware.MAPPING
-        options.gpio_slowdown = Config.Hardware.GPIO_SLOWDOWN
-        options.brightness = Config.Hardware.BRIGHTNESS
+        options = create_matrix_options(self._RGBMatrixOptions)
 
         matrix = self._RGBMatrix(options=options)
         print("✓ LED matrix initialized")

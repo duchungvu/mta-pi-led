@@ -13,6 +13,8 @@ WEB_RUNTIME_SCRIPT="${WEB_RUNTIME_SCRIPT:-web_control.py}"
 WEB_PORT="${WEB_PORT:-8080}"
 WEB_DEBUG="${WEB_DEBUG:-0}"
 WEB_RELOADER="${WEB_RELOADER:-0}"
+WEB_SSL_CERT="${WEB_SSL_CERT:-}"
+WEB_SSL_KEY="${WEB_SSL_KEY:-}"
 ENABLE_NGROK="${ENABLE_NGROK:-0}"
 
 SCRIPT_PATH="$APP_DIR/$WEB_RUNTIME_SCRIPT"
@@ -39,7 +41,7 @@ if [ -f "$VENV_ACTIVATE_PATH" ]; then
 else
     LAUNCH_CMD+=" && echo '⚠️  Virtualenv not found at $VENV_DIR. Continuing without activation.'"
 fi
-LAUNCH_CMD+=" && WEB_PORT='$WEB_PORT' WEB_DEBUG='$WEB_DEBUG' WEB_RELOADER='$WEB_RELOADER' '$PYTHON_BIN' '$WEB_RUNTIME_SCRIPT'"
+LAUNCH_CMD+=" && WEB_PORT='$WEB_PORT' WEB_DEBUG='$WEB_DEBUG' WEB_RELOADER='$WEB_RELOADER' WEB_SSL_CERT='$WEB_SSL_CERT' WEB_SSL_KEY='$WEB_SSL_KEY' '$PYTHON_BIN' '$WEB_RUNTIME_SCRIPT'"
 
 tmux new-session -d -s "$SESSION_NAME" -c "$PROJECT_DIR"
 tmux send-keys -t "$SESSION_NAME" "$LAUNCH_CMD" C-m
@@ -56,7 +58,15 @@ echo "   View logs:     tmux attach -t $SESSION_NAME"
 echo "   Detach:        Press Ctrl+B, then D"
 echo "   Stop web app:  ./scripts/web/stop.sh"
 echo ""
-echo "🌍 Expected URL: http://$(hostname):$WEB_PORT"
+BROWSER_HOST="${BROWSER_HOST:-$(hostname)}"
+if [[ "$BROWSER_HOST" != *.* ]]; then
+    BROWSER_HOST="${BROWSER_HOST}.local"
+fi
+WEB_SCHEME="http"
+if [ -n "$WEB_SSL_CERT" ] && [ -n "$WEB_SSL_KEY" ]; then
+    WEB_SCHEME="https"
+fi
+echo "🌍 Expected URL: ${WEB_SCHEME}://${BROWSER_HOST}:$WEB_PORT"
 if [ "$ENABLE_NGROK" = "1" ]; then
     echo "🌐 ngrok UI: http://localhost:4040"
 fi

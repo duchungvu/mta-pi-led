@@ -555,10 +555,15 @@ def get_arrivals_for_active_view(
     now: float,
     now_ts: int,
 ) -> Optional[Tuple[List[str], List[str]]]:
-    """Return arrivals for active view or None when view should be skipped."""
+    """Return arrivals/placeholders, or None while switching to another view."""
     cache_key = (display.station_id, state.current_route)
-    cached_arrivals = state.arrival_cache.get(cache_key)
-    if is_cache_stale(cached_arrivals, now_ts):
+    if state.unavailable_until.get(cache_key, 0) <= now_ts:
+        cached_arrivals = state.arrival_cache.get(cache_key)
+        if not is_cache_stale(cached_arrivals, now_ts):
+            assert cached_arrivals is not None
+            _, uptown, downtown = cached_arrivals
+            return uptown, downtown
+
         uptown, downtown, has_arrivals = refresh_view_arrivals(
             display=display,
             current_route=state.current_route,
@@ -567,22 +572,23 @@ def get_arrivals_for_active_view(
             station_feed_cache=state.station_feed_cache,
             unavailable_until=state.unavailable_until,
         )
-        if not has_arrivals:
-            next_index = get_available_view_index(
-                schedule=state.schedule,
-                start_index=state.active_index + 1,
-                unavailable_until=state.unavailable_until,
-                now_ts=now_ts,
-            )
-            if next_index is not None and next_index != state.active_index:
-                state.active_index = next_index
-                state.next_rotation_ts = now + state.schedule.interval_seconds
-            return None
-        return uptown, downtown
+        if has_arrivals:
+            return uptown, downtown
 
-    assert cached_arrivals is not None
-    _, uptown, downtown = cached_arrivals
-    return uptown, downtown
+    next_index = get_available_view_index(
+        schedule=state.schedule,
+        start_index=state.active_index + 1,
+        unavailable_until=state.unavailable_until,
+        now_ts=now_ts,
+    )
+    if next_index is not None and next_index != state.active_index:
+        state.active_index = next_index
+        state.next_rotation_ts = now + state.schedule.interval_seconds
+        return None
+
+    # All views are unavailable. Render the normal board with empty times so a
+    # fresh startup stays visible and previously displayed arrivals are removed.
+    return [], []
 
 
 def maybe_render_view(
@@ -674,6 +680,9 @@ def main():
 
     try:
         display.clear()
+        # Feed fetching can block or return no arrivals. Present the station and
+        # empty-time placeholders before making the first network request.
+        maybe_render_view(display, state, [], [])
 
         while True:
             now = time.time()

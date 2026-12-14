@@ -66,6 +66,7 @@ Real-time NYC subway arrivals and Citi Bike availability on a 64x32 RGB LED matr
   - `refresh_seconds`: seconds between data refreshes
   - `citibike_station_id`: Citi Bike station ID to query
 - The board runtime does one batched subway refresh pass per `refresh_seconds` across scheduled stations/routes, then rotates views from that cached snapshot.
+- The board draws station/route labels and `---` arrival placeholders before its first feed request. Routes without arrivals are skipped when other views are available; if all views are unavailable, placeholders stay visible until a refresh supplies arrivals.
 - The board runtime hot-reloads `config/board.json` on the same cadence as feed refresh (`refresh_seconds`, default 30s), so config edits apply without restarting the board process.
 - Hardware/layout defaults live in `src/mta_pi_led/board/settings.py` (`Config.Hardware`, `Config.Layout`, colors/fonts/icons).
 - `Config.Hardware`: `ROWS`, `COLS`, `BRIGHTNESS`, `GPIO_SLOWDOWN`, `MAPPING`
@@ -83,6 +84,34 @@ Adjust these values before starting the display. Scripts now auto-detect the pro
   - Sends Ctrl+C to tmux process, closes the tmux session, and cleans orphan `led_board.py` processes.
 - Restart: `./scripts/board/restart.sh`
 - Attach to watch logs/output: `tmux attach -t mta-display` (Ctrl+B then D to detach)
+
+### Test a dark panel
+
+After syncing local changes, run these commands **on the Raspberry Pi**, from the
+project folder:
+
+```bash
+./scripts/board/stop.sh
+sudo -u root python3 scripts/board/test_pattern.py
+```
+
+Make sure no other display process is using the matrix, including a board process
+started manually outside tmux. The test cycles red, green, blue, white, and a
+checkerboard three times (about 30 seconds) at the normal configured brightness.
+It uses the same hardware mapping, dimensions, and GPIO timing as the main board,
+without fetching feeds or loading fonts/icons. Use `--cycles`, `--seconds`,
+`--tile-size`, or `--brightness` to customize it; `--help` lists the options.
+Ctrl+C stops early. Completion or Ctrl+C clears the panel.
+
+Visible patterns confirm the panel is receiving power and display signals. A
+successful driver initialization alone cannot detect a connected HUB75 panel.
+If the test runs but the panel remains dark, check panel power and cables; the
+test cannot distinguish a power fault from a signal, configuration, or panel fault.
+Restart the normal display afterward:
+
+```bash
+./scripts/board/start.sh
+```
 
 ## Script Layout
 
@@ -104,17 +133,34 @@ Adjust these values before starting the display. Scripts now auto-detect the pro
 - Stop web controller app: `./scripts/web/stop.sh`
 - Restart web controller app: `./scripts/web/restart.sh`
 - View web controller logs (attach tmux): `./scripts/web/view.sh`
-  - Open `http://hung-rpi.local:8080` for Controller UI v1 (installable as a PWA).
+  - Open `http://hung-rpi.local:8080` for Controller UI v1 in a browser.
   - Optional: `SESSION_NAME=mta-web`
   - Optional: `ENABLE_NGROK=1` to open a second tmux window with `ngrok http <WEB_PORT>`
   - Optional: `WEB_DEBUG=1 WEB_RELOADER=1` for Flask auto-reload during UI development
+  - Optional: `WEB_SSL_CERT=/path/to/cert.pem WEB_SSL_KEY=/path/to/key.pem` to serve HTTPS directly.
+
+### PWA installation
+
+The controller includes a root-scoped service worker, offline app shell, web app
+manifest, Apple touch icon, and Android maskable icon. Full PWA installation and
+offline behavior require a secure origin: use HTTPS with a certificate trusted
+by the phone/computer, or an HTTPS reverse proxy/tunnel. Plain
+`http://hung-rpi.local:8080` remains usable as a regular web controller, but LAN
+HTTP origins cannot register service workers. `http://localhost` is the browser's
+development-only exception.
 
 ## Web Controller Features
 
-- Board configuration: station list, rotation/refresh intervals
-- Schedule preview and board status panels
-- **Live Arrivals panel**: real-time train arrivals for configured stations (`GET /api/board/arrivals`)
-- **PWA**: installable on mobile/desktop with offline app shell caching
+- **Focused board configuration**: add/remove stations, drag to reorder them,
+  and update rotation/refresh intervals.
+- **Autosave**: valid edits are written through the existing versioned board
+  config API without a separate save action.
+- **Shared MTA route logos**: the controller uses the same `icons/` assets as the
+  physical board.
+- **Responsive PWA**: installable on mobile/desktop with adaptive light/dark
+  styling and offline caching for the app shell and loaded route logos.
+- Debug APIs for schedules, board status, and arrivals remain available under
+  `/api/board/*` even though they are no longer shown in the focused controller UI.
 
 ## Data Sources
 
